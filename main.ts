@@ -13,9 +13,11 @@
 import { runBars, BPS } from './vendor/makefun-bars.ts';
 
 const SYMBOL = 'CBBTC';
-const LOOKBACK = 75;
-const ENTRY_BPS = 90n;
-const SIZE_BPS = 7000n;
+const LOOKBACK = 90;
+const ENTRY_BPS = 85n;
+/** Skip a fall this deep: a 3% one-bar crash is a repricing, not a dip to buy. */
+const MAX_DIP_BPS = 300n;
+const SIZE_BPS = 7500n;
 const TAKE_BPS = 200n;
 const STOP_BPS = 200n;
 const FALLBACK_SEQ = 1200;
@@ -51,7 +53,8 @@ await runBars({
       return [];
     }
 
-    let enter = mean !== null && Number(close) * Number(BPS) <= mean * Number(BPS - ENTRY_BPS);
+    const dipBps = mean === null ? null : ((mean - Number(close)) * Number(BPS)) / mean;
+    let enter = dipBps !== null && dipBps >= Number(ENTRY_BPS) && dipBps <= Number(MAX_DIP_BPS);
     if (!boughtOnce && state.seq >= FALLBACK_SEQ) enter = true;
     if (!enter) return [];
     const notional = (state.equity * SIZE_BPS) / BPS;
